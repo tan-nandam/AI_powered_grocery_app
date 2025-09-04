@@ -1,0 +1,51 @@
+services:
+  backend:
+    build: ./backend
+    image: smart-grocery-backend-rag:latest
+    container_name: smartgrocery-backend
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/feedback_store.json:/app/feedback_store.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - smartgrocery-network
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/smartgrocery
+
+  langchain-service:
+    build: ./langchain-service
+    container_name: smartgrocery-langchain
+    ports:
+      - "8001:8001"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - langchain-data:/app/chroma_db
+    networks:
+      - smartgrocery-network
+    depends_on:
+      - chroma
+
+  chroma:
+    image: chromadb/chroma:0.4.15
+    container_name: smartgrocery-chroma
+    ports:
+      - "8000:8000"
+    environment:
+      - IS_PERSISTENT=TRUE
+    volumes:
+      - chroma-data:/chroma/.chroma/index
+    networks:
+      - smartgrocery-network
+
+networks:
+  smartgrocery-network:
+    driver: bridge
+
+volumes:
+  chroma-data:
+  langchain-data: 
